@@ -1,0 +1,228 @@
+<div class="announcement">FREE SHIPPING ABOVE ₹2,500 <span>•</span> BUILT TO MOVE, MADE TO LAST</div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <button class="menu-button icon-button" type="button" aria-label="Open menu" (click)="mobileNavOpen = !mobileNavOpen">
+      <span></span><span></span>
+    </button>
+    <button class="wordmark" type="button" (click)="go('home')">STRIDE<span>.</span></button>
+    <nav [class.open]="mobileNavOpen" aria-label="Main navigation">
+      <button type="button" (click)="go('shop')">NEW ARRIVALS</button>
+      @for (category of categories; track category.id) {
+        <button type="button" (click)="shopCategory(category.slug)">{{ category.name | uppercase }}</button>
+      }
+    </nav>
+    <div class="nav-actions">
+      <label class="search-field" [class.expanded]="search">
+        <span aria-hidden="true">⌕</span>
+        <input type="search" aria-label="Search products" placeholder="Search" [(ngModel)]="search" (focus)="view = 'shop'">
+      </label>
+      @if (actor) {
+        <button class="icon-button account-button" type="button" title="Account" (click)="go('orders')"><span>{{ (actor.fullName || actor.email).charAt(0) | uppercase }}</span></button>
+      } @else {
+        <button class="icon-button" type="button" aria-label="Sign in" (click)="loginOpen = true">◎</button>
+      }
+      <button class="bag-button" type="button" aria-label="Open shopping bag" (click)="cartOpen = true">
+        BAG <span>{{ cartCount.toString().padStart(2, '0') }}</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+@if (error) { <div class="toast error-toast" role="alert">{{ error }}<button type="button" (click)="error = ''">×</button></div> }
+@if (notice) { <div class="toast" role="status">{{ notice }}<button type="button" (click)="notice = ''">×</button></div> }
+
+<main>
+  @if (selectedProduct) {
+    <section class="product-detail page-shell">
+      <button class="text-link back-link" type="button" (click)="closeProduct()">← BACK TO COLLECTION</button>
+      <div class="product-detail-grid">
+        <div class="product-gallery art-panel art-{{ selectedProduct.slug }}">
+          <span class="gallery-index">01 / 03</span>
+          <div class="product-art product-art-large">
+            @switch (selectedProduct.categorySlug) {
+              @case ('running') {
+                <svg viewBox="0 0 520 260" aria-hidden="true"><path class="shoe-sole" d="M48 195c70 6 117 7 190-10 55-12 107-43 154-54 35-8 58 5 70 20 12 14 10 31-17 42-53 21-127 25-202 30-82 5-150 3-186-4-26-5-32-16-9-24Z"/><path class="shoe-upper" d="M99 183c36-24 61-49 75-97 4-14 18-22 31-13 50 38 77 63 132 70 35 5 75 11 102 22-52 29-122 31-201 38-64 6-107 0-139-20Z"/><path class="shoe-mark" d="m205 106 74 65-35 4-58-53Z"/><path class="shoe-lace" d="m212 124 58 3m-47 14 60 2m-44 15 55-1"/></svg>
+              }
+              @case ('training') {
+                <svg viewBox="0 0 440 320" aria-hidden="true"><path class="tee" d="m139 45 52-18c16 20 42 20 58 0l52 18 75 68-48 61-42-31v145H154V143l-42 31-48-61Z"/><path class="tee-line" d="M191 27c6 26 52 26 58 0M154 143l-10-66m142 66 10-66"/></svg>
+              }
+              @default {
+                <svg viewBox="0 0 420 360" aria-hidden="true"><path class="pack" d="M123 107c0-55 31-83 87-83s87 28 87 83v25c28 10 44 33 44 66v123H79V198c0-33 16-56 44-66Z"/><path class="pack-line" d="M147 108c0-37 20-55 63-55s63 18 63 55M111 203h198v87H111Zm37-33h124"/><path class="pack-pocket" d="M157 225h106v43H157z"/></svg>
+              }
+            }
+          </div>
+          <div class="gallery-dots"><i></i><i></i><i></i></div>
+        </div>
+        <div class="product-info">
+          <p class="eyebrow">{{ selectedProduct.category | uppercase }} / {{ selectedProduct.sku }}</p>
+          <h1>{{ selectedProduct.name }}</h1>
+          <div class="price-row">
+            <strong>{{ money(selectedProduct.variants[0].priceMinor, selectedProduct.variants[0].currency) }}</strong>
+            @if (selectedProduct.variants[0].compareAtMinor) { <s>{{ money(selectedProduct.variants[0].compareAtMinor, selectedProduct.variants[0].currency) }}</s> }
+          </div>
+          <p class="product-copy">{{ selectedProduct.description || selectedProduct.shortDescription }}</p>
+          <div class="benefit-row"><span>LIGHTWEIGHT</span><span>ALL-DAY COMFORT</span><span>BUILT TO LAST</span></div>
+          <div class="variant-heading"><span>SELECT YOUR STYLE</span><small>{{ selectedProduct.variants[0].available }} READY TO SHIP</small></div>
+          <div class="variant-list">
+            @for (variant of selectedProduct.variants; track variant.id) {
+              <button type="button" [disabled]="!variant.available" (click)="addToCart(selectedProduct, variant.id)">
+                <span>{{ variant.title }}</span><strong>{{ money(variant.priceMinor, variant.currency) }}</strong>
+              </button>
+            }
+          </div>
+          <button class="cta cta-wide" type="button" [disabled]="busy || !selectedProduct.available" (click)="addToCart(selectedProduct)">
+            {{ selectedProduct.available ? 'ADD TO BAG' : 'SOLD OUT' }} <span>→</span>
+          </button>
+          <details><summary>PRODUCT DETAILS <span>+</span></summary><p>{{ selectedProduct.shortDescription }} Designed for movement, recovery, and everything between.</p></details>
+          <details><summary>DELIVERY & RETURNS <span>+</span></summary><p>Free standard delivery above ₹2,500. Easy returns after delivery.</p></details>
+        </div>
+      </div>
+    </section>
+  } @else if (view === 'home') {
+    <section class="hero">
+      <div class="hero-copy page-shell">
+        <p class="eyebrow">{{ content['home.hero.eyebrow'] || 'THE EVERYDAY COLLECTION / 26' }}</p>
+        <h1>{{ content['home.hero.title'] || 'FIND YOUR NEXT STRIDE.' }}</h1>
+        <p>{{ content['home.hero.body'] || 'Built for early starts, personal bests and everything in between.' }}</p>
+        <button class="cta" type="button" (click)="go('shop')">{{ content['home.hero.cta'] || 'EXPLORE COLLECTION' }} <span>→</span></button>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span>
+        <svg viewBox="0 0 680 420"><path class="hero-shoe-sole" d="M53 305c102 10 180 1 272-24 68-19 131-55 189-71 53-15 87-1 108 27 17 24 11 50-29 66-78 31-184 36-296 45-121 10-220 3-265-12-30-10-19-27 21-31Z"/><path class="hero-shoe" d="M127 286c53-36 90-82 112-150 9-29 31-36 54-18 65 53 112 95 200 105 55 6 103 24 135 44-91 37-202 43-329 53-78 6-136-6-172-34Z"/><path class="hero-mark" d="m297 166 108 91-54 9-83-70Z"/><path class="hero-laces" d="m308 190 92 3m-70 22 96 3m-72 20 92 1"/></svg>
+        <b>01</b><small>VELOCITY SERIES</small>
+      </div>
+    </section>
+
+    <section class="ticker" aria-label="Brand promises"><div>MOVE BETTER <span>✦</span> TRAIN SMARTER <span>✦</span> GO FURTHER <span>✦</span> MOVE BETTER <span>✦</span> TRAIN SMARTER</div></section>
+
+    <section class="featured page-shell">
+      <div class="section-heading"><div><p class="eyebrow">FRESH OFF THE LINE</p><h2>NEW & NOTEWORTHY</h2></div><button class="text-link" type="button" (click)="go('shop')">VIEW ALL PRODUCTS →</button></div>
+      <div class="product-grid">
+        @for (product of products; track product.id; let index = $index) {
+          <article class="product-card" (click)="openProduct(product)" (keydown.enter)="openProduct(product)" tabindex="0">
+            <div class="product-image art-{{ product.slug }}">
+              @if (index < 2) { <span class="pill">{{ index ? 'PERFORMANCE' : 'NEW' }}</span> }
+              <button class="quick-add" type="button" aria-label="Quick add" (click)="$event.stopPropagation(); addToCart(product)">+</button>
+              <div class="product-art">
+                @if (product.categorySlug === 'running') {
+                  <svg viewBox="0 0 520 260" aria-hidden="true"><path class="shoe-sole" d="M48 195c70 6 117 7 190-10 55-12 107-43 154-54 35-8 58 5 70 20 12 14 10 31-17 42-53 21-127 25-202 30-82 5-150 3-186-4-26-5-32-16-9-24Z"/><path class="shoe-upper" d="M99 183c36-24 61-49 75-97 4-14 18-22 31-13 50 38 77 63 132 70 35 5 75 11 102 22-52 29-122 31-201 38-64 6-107 0-139-20Z"/><path class="shoe-mark" d="m205 106 74 65-35 4-58-53Z"/><path class="shoe-lace" d="m212 124 58 3m-47 14 60 2m-44 15 55-1"/></svg>
+                } @else if (product.categorySlug === 'training') {
+                  <svg viewBox="0 0 440 320" aria-hidden="true"><path class="tee" d="m139 45 52-18c16 20 42 20 58 0l52 18 75 68-48 61-42-31v145H154V143l-42 31-48-61Z"/><path class="tee-line" d="M191 27c6 26 52 26 58 0M154 143l-10-66m142 66 10-66"/></svg>
+                } @else {
+                  <svg viewBox="0 0 420 360" aria-hidden="true"><path class="pack" d="M123 107c0-55 31-83 87-83s87 28 87 83v25c28 10 44 33 44 66v123H79V198c0-33 16-56 44-66Z"/><path class="pack-line" d="M147 108c0-37 20-55 63-55s63 18 63 55M111 203h198v87H111Zm37-33h124"/><path class="pack-pocket" d="M157 225h106v43H157z"/></svg>
+                }
+              </div>
+            </div>
+            <div class="product-meta"><div><p>{{ product.category | uppercase }}</p><h3>{{ product.name }}</h3></div><strong>{{ money(product.priceMinor, product.currency) }}</strong></div>
+          </article>
+        }
+      </div>
+    </section>
+
+    <section class="category-editorial page-shell">
+      <button class="category-tile category-run" type="button" (click)="shopCategory('running')"><span>01 / RUN</span><strong>CHASE THE<br>FEELING.</strong><i>SHOP RUNNING →</i></button>
+      <button class="category-tile category-train" type="button" (click)="shopCategory('training')"><span>02 / TRAIN</span><strong>SHOW UP.<br>GET STRONG.</strong><i>SHOP TRAINING →</i></button>
+      <button class="category-tile category-outdoor" type="button" (click)="shopCategory('outdoor')"><span>03 / EXPLORE</span><strong>TAKE THE<br>LONG WAY.</strong><i>SHOP OUTDOOR →</i></button>
+    </section>
+
+    <section class="manifesto">
+      <div class="page-shell"><p class="eyebrow">OUR POINT OF VIEW</p><h2>SPORT ISN'T JUST<br>WHAT YOU DO.<br><em>IT'S HOW YOU LIVE.</em></h2><p>We make dependable essentials for people who find their rhythm by moving—at any pace, in any place.</p><button class="text-link inverse" type="button" (click)="go('shop')">DISCOVER OUR STORY →</button></div>
+    </section>
+  } @else if (view === 'shop') {
+    <section class="collection page-shell">
+      <div class="collection-title"><div><p class="eyebrow">STRIDE / COLLECTION</p><h1>{{ selectedCategory ? (selectedCategory | uppercase) : 'ALL GEAR' }}</h1></div><p>{{ filteredProducts.length }} PRODUCTS</p></div>
+      <div class="filter-row">
+        <button type="button" [class.active]="!selectedCategory" (click)="selectedCategory = ''">ALL</button>
+        @for (category of categories; track category.id) { <button type="button" [class.active]="selectedCategory === category.slug" (click)="selectedCategory = category.slug">{{ category.name | uppercase }}</button> }
+      </div>
+      <div class="product-grid collection-grid">
+        @for (product of filteredProducts; track product.id) {
+          <article class="product-card" (click)="openProduct(product)" (keydown.enter)="openProduct(product)" tabindex="0">
+            <div class="product-image art-{{ product.slug }}"><button class="quick-add" type="button" aria-label="Quick add" (click)="$event.stopPropagation(); addToCart(product)">+</button><div class="product-art"><svg viewBox="0 0 520 260" aria-hidden="true"><path class="shoe-sole" d="M48 195c70 6 117 7 190-10 55-12 107-43 154-54 35-8 58 5 70 20 12 14 10 31-17 42-53 21-127 25-202 30-82 5-150 3-186-4-26-5-32-16-9-24Z"/><path class="shoe-upper" d="M99 183c36-24 61-49 75-97 4-14 18-22 31-13 50 38 77 63 132 70 35 5 75 11 102 22-52 29-122 31-201 38-64 6-107 0-139-20Z"/></svg></div></div>
+            <div class="product-meta"><div><p>{{ product.category | uppercase }}</p><h3>{{ product.name }}</h3><small>{{ product.shortDescription }}</small></div><strong>{{ money(product.priceMinor, product.currency) }}</strong></div>
+          </article>
+        } @empty { <div class="empty-state"><h2>NO MATCHES</h2><p>Try another category or search term.</p></div> }
+      </div>
+    </section>
+  } @else if (view === 'orders') {
+    <section class="account-screen page-shell">
+      <div class="account-head"><div><p class="eyebrow">YOUR STRIDE</p><h1>ORDER HISTORY</h1></div><div><span>{{ actor?.email }}</span><button class="text-link" type="button" (click)="logout()">SIGN OUT</button></div></div>
+      <div class="account-layout">
+        <aside><button class="active" type="button">ORDERS</button><button type="button">PROFILE</button><button type="button">ADDRESSES</button>@if (isStaff) { <button type="button" (click)="go('admin')">STORE ADMIN →</button> }</aside>
+        <div class="order-list">
+          @for (order of orders; track order.id) {
+            <article class="order-card"><div><p>{{ order.placedAt | date:'dd MMM yyyy' }}</p><h3>{{ order.orderNumber }}</h3></div><div class="order-state"><span>{{ order.paymentStatus | uppercase }}</span><span>{{ order.fulfillmentStatus | uppercase }}</span></div><strong>{{ money(order.totalMinor, order.currency) }}</strong></article>
+          } @empty { <div class="empty-state"><h2>NO ORDERS YET</h2><p>Your next favourite thing is waiting.</p><button class="cta" type="button" (click)="go('shop')">START SHOPPING →</button></div> }
+        </div>
+      </div>
+    </section>
+  } @else if (view === 'admin') {
+    <section class="admin-screen page-shell">
+      <div class="collection-title"><div><p class="eyebrow">OPERATIONS / LIVE</p><h1>STORE OVERVIEW</h1></div><button class="text-link" type="button" (click)="go('orders')">← CUSTOMER VIEW</button></div>
+      <div class="metric-grid"><article><span>SALES TODAY</span><strong>{{ money(metric('salesTodayMinor')) }}</strong></article><article><span>ORDERS TODAY</span><strong>{{ metric('ordersToday') }}</strong></article><article><span>AVERAGE ORDER</span><strong>{{ money(metric('averageOrderMinor')) }}</strong></article><article><span>LOW STOCK</span><strong>{{ metric('lowStockCount') }}</strong></article></div>
+      <div class="admin-grid">
+        <section class="admin-panel"><div class="panel-head"><h2>INVENTORY</h2><span>{{ inventory.length }} VARIANTS</span></div><div class="data-list">@for (row of inventory; track row['variantId']) { <div><span><b>{{ row['product'] }}</b><small>{{ row['sku'] }} / {{ row['variant'] }}</small></span><strong>{{ row['available'] }}</strong></div> }</div></section>
+        <section class="admin-panel"><div class="panel-head"><h2>RECENT ORDERS</h2><span>{{ adminOrders.length }} TOTAL</span></div><div class="data-list">@for (row of adminOrders.slice(0, 8); track row['id']) { <div><span><b>{{ row['orderNumber'] }}</b><small>{{ row['customerEmail'] }}</small></span><span class="status-chip">{{ row['fulfillmentStatus'] }}</span><strong>{{ money(row['totalMinor']?.toString(), row['currency']?.toString()) }}</strong></div> }</div></section>
+      </div>
+    </section>
+  }
+</main>
+
+<footer>
+  <div class="newsletter page-shell"><div><p class="eyebrow">KEEP PACE WITH US</p><h2>THE GOOD STUFF,<br>STRAIGHT TO YOUR INBOX.</h2></div><label><input type="email" placeholder="YOUR EMAIL ADDRESS" aria-label="Email address"><button type="button">JOIN →</button></label></div>
+  <div class="footer-main page-shell"><button class="wordmark footer-mark" type="button" (click)="go('home')">STRIDE<span>.</span></button><div><strong>SHOP</strong><button (click)="go('shop')">New arrivals</button><button (click)="shopCategory('running')">Running</button><button (click)="shopCategory('training')">Training</button></div><div><strong>HELP</strong><button>Delivery</button><button>Returns</button><button>Contact</button></div><div><strong>FOLLOW</strong><button>Instagram</button><button>Strava</button><button>Youtube</button></div></div>
+  <div class="footer-bottom page-shell"><span>© 2026 STRIDE SPORT CO.</span><span>MADE FOR MOVEMENT.</span></div>
+</footer>
+
+<div class="drawer-backdrop" [class.visible]="cartOpen || loginOpen || checkoutOpen" (click)="cartOpen = false; loginOpen = false"></div>
+
+<aside class="cart-drawer" [class.open]="cartOpen" aria-label="Shopping bag">
+  <div class="drawer-head"><div><p class="eyebrow">YOUR SELECTION</p><h2>BAG / {{ cartCount.toString().padStart(2, '0') }}</h2></div><button class="close-button" type="button" (click)="cartOpen = false">×</button></div>
+  <div class="cart-items">
+    @for (item of cart?.items || []; track item.id) {
+      <article class="cart-item"><div class="cart-thumb"><span>{{ item.productName.charAt(0) }}</span></div><div><p>{{ item.sku }}</p><h3>{{ item.productName }}</h3><small>{{ item.variantName }}</small><div class="quantity"><button type="button" (click)="updateCart(item, item.quantity - 1)">−</button><span>{{ item.quantity }}</span><button type="button" (click)="updateCart(item, item.quantity + 1)">+</button></div></div><strong>{{ money(item.lineTotalMinor) }}</strong></article>
+    } @empty { <div class="empty-bag"><span>○</span><h2>YOUR BAG IS LIGHT</h2><p>Good gear is a click away.</p><button class="cta" type="button" (click)="cartOpen = false; go('shop')">EXPLORE GEAR →</button></div> }
+  </div>
+  @if (cart?.items?.length) {
+    <div class="cart-summary"><div><span>SUBTOTAL</span><strong>{{ money(cart?.subtotal_minor) }}</strong></div><p>Taxes included. Delivery calculated next.</p><button class="cta cta-wide" type="button" (click)="beginCheckout()">CHECKOUT <span>→</span></button><button class="text-link" type="button" (click)="cartOpen = false">CONTINUE SHOPPING</button></div>
+  }
+</aside>
+
+@if (loginOpen) {
+  <section class="modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <button class="close-button" type="button" (click)="loginOpen = false">×</button>
+    <p class="eyebrow">MEMBER ACCESS</p><h2 id="auth-title">{{ authMode === 'login' ? 'WELCOME BACK.' : 'JOIN THE MOVEMENT.' }}</h2>
+    <p>{{ authMode === 'login' ? 'Your orders, addresses and member details—one place.' : 'Create an account for faster checkout and order tracking.' }}</p>
+    <form (ngSubmit)="authenticate()">
+      @if (authMode === 'register') { <label>FULL NAME<input name="fullName" [(ngModel)]="auth.fullName" required></label><label>PHONE<input name="authPhone" type="tel" [(ngModel)]="auth.phone"></label> }
+      <label>EMAIL<input name="authEmail" type="email" [(ngModel)]="auth.email" required></label>
+      <label>PASSWORD<input name="authPassword" type="password" minlength="12" [(ngModel)]="auth.password" required></label>
+      <button class="cta cta-wide" [disabled]="busy">{{ authMode === 'login' ? 'SIGN IN' : 'CREATE ACCOUNT' }} →</button>
+    </form>
+    <button class="switch-auth" type="button" (click)="authMode = authMode === 'login' ? 'register' : 'login'">{{ authMode === 'login' ? 'NEW HERE? CREATE AN ACCOUNT' : 'ALREADY A MEMBER? SIGN IN' }}</button>
+  </section>
+}
+
+@if (checkoutOpen) {
+  <section class="modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+    <button class="close-button" type="button" (click)="checkoutOpen = false">×</button>
+    <p class="eyebrow">SECURE CHECKOUT / 01</p><h2 id="checkout-title">WHERE SHOULD IT GO?</h2>
+    <form (ngSubmit)="placeOrder()" class="checkout-form">
+      <label>FULL NAME<input name="recipientName" [(ngModel)]="checkout.recipientName" required></label><label>EMAIL<input name="checkoutEmail" type="email" [(ngModel)]="checkout.email" required></label>
+      <label>PHONE<input name="checkoutPhone" type="tel" [(ngModel)]="checkout.phone" required></label><label>ADDRESS<input name="line1" [(ngModel)]="checkout.line1" required></label>
+      <label>APARTMENT / LANDMARK<input name="line2" [(ngModel)]="checkout.line2"></label><label>CITY<input name="city" [(ngModel)]="checkout.city" required></label>
+      <label>STATE<input name="state" [(ngModel)]="checkout.state" required></label><label>PIN CODE<input name="postalCode" [(ngModel)]="checkout.postalCode" required></label>
+      <fieldset><legend>DELIVERY</legend>@for (method of shippingMethods; track method.id) { <label class="radio-card"><input type="radio" name="shipping" [value]="method.id" [(ngModel)]="selectedShipping"><span><b>{{ method.name }}</b><small>{{ method.minDeliveryDays }}–{{ method.maxDeliveryDays }} business days</small></span><strong>{{ Number(method.priceMinor) ? money(method.priceMinor) : 'FREE' }}</strong></label> }</fieldset>
+      <fieldset><legend>PAYMENT</legend><label class="radio-card"><input type="radio" name="payment" value="upi" [(ngModel)]="checkout.method"><span><b>UPI / CARD</b><small>Secure demo payment</small></span></label><label class="radio-card"><input type="radio" name="payment" value="cod" [(ngModel)]="checkout.method"><span><b>CASH ON DELIVERY</b><small>Pay when it arrives</small></span></label></fieldset>
+      <div class="checkout-total"><span>TOTAL</span><strong>{{ money(Number(cart?.subtotal_minor || 0) + Number(activeShipping?.priceMinor || 0)) }}</strong></div>
+      <button class="cta cta-wide" [disabled]="busy">PLACE ORDER <span>→</span></button>
+    </form>
+  </section>
+}
+
+@if (checkoutComplete) {
+  <section class="success-modal" role="dialog" aria-modal="true"><span class="success-icon">✓</span><p class="eyebrow">ORDER CONFIRMED</p><h2>YOU'RE ALL SET.</h2><p>Order <strong>{{ checkoutComplete.orderNumber }}</strong> is in motion. We'll keep you posted.</p><button class="cta" type="button" (click)="checkoutComplete = undefined; go(actor ? 'orders' : 'home')">{{ actor ? 'VIEW ORDERS' : 'BACK HOME' }} →</button></section>
+}
+
+@if (busy) { <div class="loading-line" aria-label="Loading"></div> }

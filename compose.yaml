@@ -1,0 +1,125 @@
+name: prat-commerce
+
+x-api-environment: &api-environment
+  NODE_ENV: ${NODE_ENV:-development}
+  HOST: 0.0.0.0
+  PORT: 3000
+  PGHOST: postgres
+  PGPORT: 5432
+  PGUSER: ${POSTGRES_USER:-commerce}
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  PGDATABASE: ${POSTGRES_DB:-commerce}
+  WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:4200}
+  SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+  PAYMENT_API_URL: ${PAYMENT_API_URL:-}
+  PAYMENT_REFUND_API_URL: ${PAYMENT_REFUND_API_URL:-}
+  PAYMENT_API_TOKEN: ${PAYMENT_API_TOKEN:-}
+  NOTIFY_EMAIL_URL: ${NOTIFY_EMAIL_URL:-}
+  NOTIFY_SMS_URL: ${NOTIFY_SMS_URL:-}
+  NOTIFY_PUSH_URL: ${NOTIFY_PUSH_URL:-}
+  NOTIFY_TOKEN: ${NOTIFY_TOKEN:-}
+  AWS_REGION: ${AWS_REGION:-ap-south-1}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+  AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+  S3_KMS_KEY_ID: ${S3_KMS_KEY_ID:-}
+  S3_SIGNED_URL_TTL_SECONDS: ${S3_SIGNED_URL_TTL_SECONDS:-900}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-commerce}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-commerce}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./api/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./api/migrations/002_product_image_storage.sql:/docker-entrypoint-initdb.d/02-product-image-storage.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - backend
+
+  admin-init:
+    image: prat-commerce-api:${APP_VERSION:-local}
+    environment:
+      <<: *api-environment
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+    command: ["node", "dist/main.js", "create-admin"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - backend
+
+  api:
+    image: prat-commerce-api:${APP_VERSION:-local}
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    environment:
+      <<: *api-environment
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      admin-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/api/v1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - backend
+
+  web:
+    image: prat-commerce-web:${APP_VERSION:-local}
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    init: true
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    ports:
+      - "${WEB_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-4200}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - frontend
+      - backend
+
+volumes:
+  postgres_data:
+
+networks:
+  frontend:
+  backend:

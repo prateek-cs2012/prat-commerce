@@ -1,0 +1,12 @@
+{
+  "name": "prat-commerce-api",
+  "private": true,
+  "scripts": {"build": "tsc", "start": "node dist/main.js"},
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.922.0", "@aws-sdk/s3-request-presigner": "^3.922.0",
+    "@nestjs/common": "^11.0.0", "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0", "@nestjs/swagger": "^11.4.8", "pg": "^8.13.0",
+    "multer": "^2.0.2", "reflect-metadata": "^0.2.0", "rxjs": "^7.8.0"
+  },
+  "devDependencies": {"@types/express": "^5.0.0", "@types/multer": "^2.0.0", "@types/node": "^22.0.0", "@types/pg": "^8.11.0", "typescript": "~5.8.0"}
+}

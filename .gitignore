@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.angular/
+.dart_tool/
+build/
+.env
+.DS_Store
+.pptx-build/
+output/
+*.pptx
+mobile/android/local.properties
